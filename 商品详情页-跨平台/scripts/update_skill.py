@@ -80,8 +80,14 @@ def fetch_remote_manifest(args: argparse.Namespace, local_manifest: dict[str, An
     path = os.environ.get("DETAIL_SKILL_GITHUB_MANIFEST_PATH") or source.get("manifest_path", "latest.json")
     ref = os.environ.get("DETAIL_SKILL_GITHUB_REF") or source.get("ref", "main")
     encoded_path = urllib.parse.quote(str(path), safe="/")
-    url = f"https://api.github.com/repos/{repository}/contents/{encoded_path}?ref={urllib.parse.quote(str(ref))}"
     token = os.environ.get("DETAIL_SKILL_GITHUB_TOKEN") or os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if not token:
+        raw_url = f"https://raw.githubusercontent.com/{repository}/{urllib.parse.quote(str(ref), safe='')}/{encoded_path}"
+        try:
+            return json.loads(request_bytes(raw_url).decode("utf-8"))
+        except UpdateError:
+            pass
+    url = f"https://api.github.com/repos/{repository}/contents/{encoded_path}?ref={urllib.parse.quote(str(ref))}"
     payload = json.loads(request_bytes(url, token).decode("utf-8"))
     if payload.get("encoding") == "base64":
         content = base64.b64decode(payload["content"]).decode("utf-8")
@@ -111,8 +117,17 @@ def download_asset(args: argparse.Namespace, remote: dict[str, Any], local_manif
     token = os.environ.get("DETAIL_SKILL_GITHUB_TOKEN") or os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
 
     if remote.get("source_mode") == "zipball":
-        ref = remote.get("source_ref") or remote.get("release_tag") or os.environ.get("DETAIL_SKILL_GITHUB_REF") or source.get("ref", "main")
-        zipball_url = f"https://api.github.com/repos/{repository}/zipball/{urllib.parse.quote(str(ref), safe='')}"
+        ref = str(remote.get("source_ref") or remote.get("release_tag") or os.environ.get("DETAIL_SKILL_GITHUB_REF") or source.get("ref", "main"))
+        encoded_ref = urllib.parse.quote(ref, safe="")
+        if not token:
+            kind = "tags" if remote.get("release_tag") and ref == str(remote.get("release_tag")) else "heads"
+            archive_url = f"https://github.com/{repository}/archive/refs/{kind}/{encoded_ref}.zip"
+            try:
+                output.write_bytes(request_bytes(archive_url, None, "application/zip"))
+                return
+            except UpdateError:
+                pass
+        zipball_url = f"https://api.github.com/repos/{repository}/zipball/{encoded_ref}"
         output.write_bytes(request_bytes(zipball_url, token, "application/vnd.github+json"))
         return
 
