@@ -1,0 +1,26 @@
+{
+  "skill_id": "商品详情页-跨平台",
+  "version": "1.11.1",
+  "channel": "stable",
+  "source_mode": "zipball",
+  "source_ref": "main",
+  "required_files": [
+    "SKILL.md",
+    "流程图-v1.11.1.md",
+    "skill-manifest.json",
+    "安装与升级.md",
+    "错题库.md",
+    "references/aesthetic-readback.md",
+    "references/audience-aesthetic-map.md",
+    "references/module-copy-rules.md",
+    "references/preference-rules.md",
+    "references/commercial-aesthetic-rules.md",
+    "references/generalized-error-rules.md",
+    "references/update-policy.md",
+    "scripts/update_skill.py",
+    "scripts/validate_skill_install.py",
+    "scripts/check_detail_output.py",
+    "scripts/check_copy_text.py",
+    "references/output-validation.md"
+  ]
+}
