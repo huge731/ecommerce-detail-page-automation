@@ -1,11 +1,11 @@
 # 电商详情页自动化
 
-面向通用 AI Agent 与跨平台工作流的电商详情页 Skill 公开仓库。当前稳定版本为 **v1.11.1**（**无需 Token、无需手工下载 Release ZIP**）。
+面向通用 AI Agent 与跨平台工作流的电商详情页 Skill 公开仓库。当前稳定版本为 **v1.12.0**（**无需 Token、无需手工下载 Release ZIP**）。
 
 ## 一句话让 Agent 安装（直接复制）
 
 ```text
-请从 https://github.com/huge731/ecommerce-detail-page-automation 拉取仓库（或下载 GitHub 源码包 zipball），将「商品详情页-跨平台」及同级「爆款详情页案例库」「详情页审美风格库」（升级时保留我本地已有的 custom/ 和 feedback/）放到你的 Skills 目录，在「商品详情页-跨平台」内运行 python scripts/validate_skill_install.py 确认 version 为 1.11.1 后重新扫描并读取 SKILL.md 与 流程图-v1.11.1.md，然后汇报已就绪。
+请从 https://github.com/huge731/ecommerce-detail-page-automation 拉取仓库（或下载 GitHub 源码包 zipball），将「商品详情页-跨平台」及同级「爆款详情页案例库」「详情页审美风格库」（升级时保留我本地已有的 custom/ 和 feedback/）放到你的 Skills 目录，在「商品详情页-跨平台」内运行 python scripts/validate_skill_install.py 确认 version 为 1.12.0 后重新扫描并读取 SKILL.md 与 流程图-v1.12.0.md，然后汇报已就绪。
 ```
 
 这套 Skill 把商品事实核验、卖点锁定、受众与场景锚点、欲望算子、审美风格推导、模块文案、弹性裁切、机器自检和独立挑剔买家盲审组织成完整闭环。生图渠道完全可插拔，由各家 agent 自行配置或选用。
@@ -17,7 +17,7 @@
 ├─ 商品详情页-跨平台/          # 薄主入口 Skill（209 行，渐进披露）
 │  ├─ SKILL.md
 │  ├─ skill-manifest.json
-│  ├─ 流程图-v1.11.1.md
+│  ├─ 流程图-v1.12.0.md
 │  ├─ 安装与升级.md
 │  ├─ 错题库.md
 │  ├─ references/
@@ -38,7 +38,7 @@
 python scripts/validate_skill_install.py
 ```
 
-Windows 可使用 `py -3 scripts/validate_skill_install.py`。输出包含 `"valid": true` 与 `"version": "1.11.1"` 即安装成功。
+Windows 可使用 `py -3 scripts/validate_skill_install.py`。输出包含 `"valid": true` 与 `"version": "1.12.0"` 即安装成功。
 
 ## 自动检查与升级（免手工 ZIP）
 
@@ -68,7 +68,7 @@ python scripts/validate_skill_install.py
 - 由运行环境与各家 agent 自行配置并选用可用的生图能力（内置生图工具、MCP 生图服务、通用文生图/图生图 API 或本地工作流）。
 - 未配置可用生图渠道时，agent 会先完成方案、文案与生图提示词并提示用户/agent 配置后再出图。
 
-## 核心能力（v1.11.1）
+## 核心能力（v1.12.0）
 
 - **1 个薄主入口 + 2 个独立资源库**：`SKILL.md` 控制在 209 行（渐进披露），搭配 L1+L2 `爆款详情页案例库/` 与 L3 `详情页审美风格库/`；升级永不覆盖私有 `custom/` 与 `feedback/`。
 - **4 道用户卖点/利益点锁定硬锁**：`LOCKED / EVIDENCE / CANDIDATE` 三栏建档；严禁“换标题不换图”假改；无硬冲突不加多余问卷；机器门与盲审双校验。

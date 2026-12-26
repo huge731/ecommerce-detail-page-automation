@@ -1,12 +1,12 @@
 {
   "skill_id": "商品详情页-跨平台",
-  "version": "1.11.1",
+  "version": "1.12.0",
   "channel": "stable",
   "source_mode": "zipball",
   "source_ref": "main",
   "required_files": [
     "SKILL.md",
-    "流程图-v1.11.1.md",
+    "流程图-v1.12.0.md",
     "skill-manifest.json",
     "安装与升级.md",
     "错题库.md",
@@ -16,11 +16,20 @@
     "references/preference-rules.md",
     "references/commercial-aesthetic-rules.md",
     "references/generalized-error-rules.md",
+    "references/copy-tension-playbook.md",
+    "references/food-nutrition-playbook.md",
+    "references/incense-emotion-playbook.md",
+    "references/homecare-scent-playbook.md",
+    "references/skincare-beauty-playbook.md",
+    "references/category-contracts.json",
     "references/update-policy.md",
     "scripts/update_skill.py",
     "scripts/validate_skill_install.py",
     "scripts/check_detail_output.py",
     "scripts/check_copy_text.py",
+    "scripts/check_plan_gate.py",
+    "scripts/check_color_energy.py",
+    "scripts/check_whitespace_gate.py",
     "references/output-validation.md"
   ]
 }

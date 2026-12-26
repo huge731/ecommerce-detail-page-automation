@@ -1,0 +1,130 @@
+{
+  "schema_version": "1.0",
+  "description": "品类成交契约注册表（单一真源）：把跨品类常量与品类专属成交证据/报告屏上限/禁混卡片/盲审必答 3 问彻底解耦。新增行业只需追加 1 个对象并补齐对应 playbook 与完整案例卡。",
+  "categories": {
+    "food-nutrition": {
+      "label": "食品 / 冲调营养 / 谷物麦片",
+      "keywords": ["豆浆粉", "代餐", "燕麦", "麦片", "冲调", "食养", "食品", "五红", "黑豆", "元气粉"],
+      "playbook": "references/food-nutrition-playbook.md",
+      "forbidden_playbooks": [
+        "references/incense-emotion-playbook.md",
+        "references/homecare-scent-playbook.md",
+        "references/skincare-beauty-playbook.md"
+      ],
+      "max_proof_screens": 1,
+      "case_ids": ["001", "002", "003", "004", "005", "006", "007", "008", "009", "010"],
+      "evidence_slots": [
+        {
+          "name": "食欲与成品状态证据",
+          "pattern": "食欲|成品|热食|热饮|冲调|粉质|浓稠|真材实料"
+        },
+        {
+          "name": "配方三段角色（料→因→果）",
+          "pattern": "料\\s*(?:→|->)\\s*因\\s*(?:→|->)\\s*果|配料|成分|食材|原料"
+        },
+        {
+          "name": "营养含量列与 NRV 口径",
+          "pattern": "每\\s*100g|NRV|营养|蛋白|糖量|热量"
+        }
+      ],
+      "blind_review_questions": [
+        "看到成品/冲调画面是否真的想吃想喝（≥2 类食欲证据）？",
+        "包装原印主 Slogan 与用户锁定卖点是否完整居主位？",
+        "营养数字与配料口径是否清晰不误导、无多余冷报表感？"
+      ]
+    },
+    "incense-emotion": {
+      "label": "家居日用 / 线香与情绪香氛",
+      "keywords": ["线香", "藏香", "香氛", "熏香", "盘香", "卧香", "香插", "燃香"],
+      "playbook": "references/incense-emotion-playbook.md",
+      "forbidden_playbooks": [
+        "references/food-nutrition-playbook.md",
+        "references/homecare-scent-playbook.md",
+        "references/skincare-beauty-playbook.md"
+      ],
+      "max_proof_screens": 1,
+      "case_ids": ["011", "012", "013", "014", "015"],
+      "evidence_slots": [
+        {
+          "name": "情绪时刻与时间量化",
+          "pattern": "情绪|氛围|分钟|小时|时刻|晨|夜|晚间|独处"
+        },
+        {
+          "name": "香气刻度或香调可视化",
+          "pattern": "前调|中调|后调|香调|刻度|浓度|果香|木质"
+        },
+        {
+          "name": "真实香体/香器与 1:1 比例",
+          "pattern": "香体|香插|香器|实拍|比例|支数|克重|1:1"
+        }
+      ],
+      "blind_review_questions": [
+        "视觉母题是否匹配包装 3 信号（未误套古风或过艳西式风）？",
+        "是否能通过画面闻到气味氛围与感受到具体陪伴时刻？",
+        "香体粗细、长度、香器形态是否与实物 1:1 一致、无幽灵配件？"
+      ]
+    },
+    "homecare-scent": {
+      "label": "家居清洁 / 香氛洗衣液与织物洗护",
+      "keywords": ["洗衣液", "凝珠", "柔顺剂", "内衣洗", "家清", "织物洗护", "留香"],
+      "playbook": "references/homecare-scent-playbook.md",
+      "forbidden_playbooks": [
+        "references/food-nutrition-playbook.md",
+        "references/incense-emotion-playbook.md",
+        "references/skincare-beauty-playbook.md"
+      ],
+      "max_proof_screens": 1,
+      "case_ids": ["016", "017"],
+      "evidence_slots": [
+        {
+          "name": "洁净或护衣体感证据",
+          "pattern": "洁净|去渍|护衣|柔顺|酵素|低泡|乳液|泡沫"
+        },
+        {
+          "name": "香调与留香体验",
+          "pattern": "香调|前中后调|留香|微胶囊|爆香|果香|花香"
+        },
+        {
+          "name": "试香或规格利益漏斗",
+          "pattern": "试香|小样|补充装|正装|返券|瓶装|袋装"
+        }
+      ],
+      "blind_review_questions": [
+        "整页色系是否贴合瓶身本色且鲜活不发灰、无后台 Excel 报表感？",
+        "洁净/香氛/护衣体验与真人在场情绪是否比堆参数更有购买欲？",
+        "抑菌/留香等指标是否诚实退居轻标尺/脚注且口径准确？"
+      ]
+    },
+    "skincare-beauty": {
+      "label": "美妆护肤 / 涂抹式与水光面膜",
+      "keywords": ["面膜", "水光", "胶原", "精华", "面霜", "护肤", "美妆", "涂抹", "撕拉", "奶皮"],
+      "playbook": "references/skincare-beauty-playbook.md",
+      "forbidden_playbooks": [
+        "references/food-nutrition-playbook.md",
+        "references/incense-emotion-playbook.md",
+        "references/homecare-scent-playbook.md"
+      ],
+      "max_proof_screens": 2,
+      "case_ids": ["018", "019", "020", "021", "022"],
+      "evidence_slots": [
+        {
+          "name": "实拍用法与覆盖示范（三步/半涂全涂）",
+          "pattern": "实拍三步|半涂|全涂|涂抹示范|用法实拍|真脸三步|实拍步骤"
+        },
+        {
+          "name": "前后或仪器定量对比（BEFORE/1DAY 等）",
+          "pattern": "BEFORE|1DAY|前后对比|同机位|仪器检测|实测对比|前后实拍"
+        },
+        {
+          "name": "第三方/临床检测报告原图或图表汇总",
+          "pattern": "报告原图|图\\s*12-1|图\\s*12-2|检测报告|临床|柱状对照|报告图表"
+        }
+      ],
+      "blind_review_questions": [
+        "作为买护肤品的挑剔买家，怎么涂、涂多厚、避开哪里、多久撕/洗是否一眼看懂？",
+        "有没有清晰可信的前后/仪器对比，且没有把红区/局部影像放大得吓人或像过敏？",
+        "第三方检测报告原图与数据口径是否逐项吻合、无「暂缺原件」等内部措辞外泄？"
+      ]
+    }
+  }
+}

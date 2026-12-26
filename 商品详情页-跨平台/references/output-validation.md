@@ -24,7 +24,10 @@ py -3 scripts/check_copy_text.py --count --language en "Whole grain morning cup"
 - **占位符硬阻断（HARD）**：拦截 `待补/待确认/待核`、`TODO/TBD/FIXME`、填空提示、空括号与连续占位符，命中即 `passed: false` 且退出码 `1`。
 - **内部术语泄漏硬阻断**：拦截 `原话主张|坦诚反转|卖点|钩子|赋能|欲望算子|硬锚点|反向锚点|候选卖点|锁定卖点`（可通过 `--no-internal-check` 关闭），命中即退出码 `1`。
 - **套话/内部口吻软提示（SOFT）**：仅输出提示供人工确认，不自动删词、不直接阻断（退出码仍可为 `0`）。
-- **`--locked-claims`（硬锁 4）**：任一锁定核心词未在文案中出现，记入 `missing_locked_claims` 并退出码 `1`。
+- **`--locked-claims`（硬锁 4）**：任一锁定核心词（**须同步包含用户原话卖点与包装原印主 Slogan**）未在文案中出现，记入 `missing_locked_claims` 并退出码 `1`。
+- **`--tension-check`（文案张力与去说明书味检查，可选）**：自动剥离法定/免责脚注行后，仅对面向买家的正文执行：
+  - 硬阻断：**策划元语言**（`翻译成…画面 / 一眼可读 / 买前不靠猜 / 透明核对页 / 视觉锤 / 情绪破冰` 等）、**客服防御腔**（`绝不混装误导 / 一目了然 / 一次说清楚 / 不藏着掖着` 等）、**反讽/引号引用合规敏感词**（如 `“零糖”`、`“补血”`）。
+  - 软告警（不阻断，供人工裁决）：温吞形容词密度（默认 `> 1.2 / 100字`，可用 `--adj-threshold` 调整）与跨屏 `≥6` 字重复短语（自动豁免 `--locked-claims` 与常规规格单位）。
 - **`--banned-terms`**：支持逗号分隔或正则列表（或 JSON 文件），命中未授权 `CANDIDATE` 主词或旧错词即记入 `matched_banned_terms` 并退出码 `1`。
 - **`--count`**：`zh` 统计非空白字符数，`en` 统计单词数。
 
@@ -77,3 +80,39 @@ python scripts/check_detail_output.py --screens-dir ./screens --report-dir ./qa-
 使用 `--geometry-json ./geometry.json`，所有屏文件名必须与最终分屏相同。默认检查实际提供的文字框 5% 安全边距、框重叠及分配模块边界；不推断漏标的文字、字体是否清晰、语义与商品事实。标题有实际逐行框时，可提供 role=title、font_px 和 line_boxes（每行或每个行内片段真实四坐标）；脚本按纵向位置聚合片段，提示小于 1.5 em 的异常短行，返回 REVIEW，需人工判断断行是否合理。没有证据返回 NOT_RUN，需按原规则实际读图，不能作为完成验收。
 
 最终交付仍依赖 `evidence.md`、`plan.md`、逐字回读、场景及包装真实性、手机缩略图和整体商业审美审查；技术脚本不替代它们，也不会触发重出图、付费或发布。
+
+## 三、策划方案预检门（`scripts/check_plan_gate.py`，v1.12.0 新增 · 零依赖）
+
+开跑生图前执行轻量预检，防止跳过学习库、跨品串色、全套空屋空桌或遗漏脚注归位规则：
+
+```bash
+python scripts/check_plan_gate.py --plan ./plan.md
+# 冷启动极小众无案例库时允许显式豁免：
+python scripts/check_plan_gate.py --plan ./plan.md --allow-no-case
+```
+
+校验 4 项：① 检出实拍包装采样色值（`#RRGGBB`）；② 显式引用真实存在的案例卡编号（`cases/0XX-*.md`）；③ 明确规划真人在场/手部交互场景；④ 声明证据/脚注归位或反冷 PPT 配比（`≥70%` / `≤1` 核对屏）。纯增量脚本，不影响 v1.11.x 任何旧命令。
+
+## 四、客观像素鲜活度体检（`scripts/check_color_energy.py`，增量 · 零云端成本）
+
+防止“过度克制/铺厚白雾”导致整套发灰寡淡（需 Pillow + numpy）：
+
+```bash
+python scripts/check_color_energy.py --screens-dir ./screens --ref-dir ./benchmark-slices
+```
+
+输出每屏 `CF`（Hasler–Süsstrunk 鲜活分）、`sat_mean`、`vivid_pct (S>30%)`、`muted_pct (S<12%)`、`contrast`，默认在连续 ≥2 张非核对屏出现 `CF < 26` 且 `muted > 65%` 或均值低于标杆 `78%` 时返回退出码 `1`。
+
+## 五、空白带与原图空墙硬门禁（`scripts/check_whitespace_gate.py`，v1.12.0 增补 · 零云端成本）
+
+同时拦截两类反复漏检的无效空白（需 Pillow + numpy）：
+
+```bash
+python scripts/check_whitespace_gate.py --screens-dir ./screens
+# 仅在显式批准的无字呼吸过渡屏上使用：
+python scripts/check_whitespace_gate.py --screens-dir ./screens --skip "breath"
+```
+
+- **纯平空白带（`flat_band`）**：去两侧边距后行 RGB 标准差 `< 12.0`，且连续高度 **`≥ 120px` 且占屏高 `≥ 12%`**（精准拦截硬编码 `height:` 导致的底部白墙）。
+- **低纹理空墙（`empty_wall`）**：降采样灰度行水平+垂直平均梯度 `< 2.0`，且连续高度 **`≥ 200px` 且占屏高 `≥ 15%`**（覆盖带柔和斜窗影的原图顶部空墙）。
+- 命中任一即返回退出码 `1` 并列出精确 `y_start..y_end` 像素区间与占比，先裁剪/改自然高再重验。纯增量脚本，不影响 v1.11.x 任何旧命令。
