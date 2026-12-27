@@ -47,7 +47,7 @@ def write_status(status: str, **fields: Any) -> int:
 
 
 def request_bytes(url: str, token: str | None = None, accept: str = "application/json") -> bytes:
-    headers = {"Accept": accept, "User-Agent": "detail-page-skill-updater/1.11.1"}
+    headers = {"Accept": accept, "User-Agent": "detail-page-skill-updater/1.12.0"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
     request = urllib.request.Request(url, headers=headers)
@@ -240,7 +240,14 @@ def main() -> int:
             shutil.move(str(root), str(backup))
             try:
                 shutil.move(str(staged_root), str(root))
+                for preserved_name in ("custom", "feedback"):
+                    source = backup / preserved_name
+                    target = root / preserved_name
+                    if source.is_dir():
+                        shutil.copytree(source, target, dirs_exist_ok=True)
             except Exception:
+                if root.exists():
+                    shutil.rmtree(root)
                 shutil.move(str(backup), str(root))
                 raise
             return write_status("UPDATED", old_version=local_version, new_version=remote_version, backup=str(backup))

@@ -25,7 +25,16 @@ from pathlib import Path
 from typing import Any
 
 HEX_COLOR_RE = re.compile(r"#[0-9A-Fa-f]{6}\b")
-CASE_REF_RE = re.compile(r"(?:cases/|案例库[^\n]{0,12}|`|\b)(0\d{2})(?:-[\u4e00-\u9fffA-Za-z0-9]+)?")
+NON_CASE_NUM_RE = re.compile(
+    r"(?i)\b(?:rgb|rgba|hsl|hsla)\s*\([^)]*\)"
+    r"|#[0-9A-Fa-f]{3,8}\b"
+    r"|\b0x[0-9A-Fa-f]+\b"
+    r"|\d+\.\d+"
+)
+CASE_REF_RE = re.compile(
+    r"(?:cases/|案例库[^\n]{0,12}|案例\s*|(?<![#0-9A-Fa-f]))"
+    r"(0\d{2})(?![0-9A-Za-z])"
+)
 HUMAN_SCENE_RE = re.compile(r"(?:真人|人物|女生|女性|男性|背影|侧影|半身|闭眼|轻抚|手部|端起|拉开|划火柴|抱毛巾|情绪镜头|人出镜)")
 FOOTNOTE_RE = re.compile(r"(?:脚注|资料边界|收口区|核对屏|≤\s*1|70%|≥\s*70%|报告原图|证据)")
 WAVEFORM_RE = re.compile(r"(?:视觉能量波形|波形|明暗交替|暗调高光|视觉峰值|高饱和冲击)")
@@ -38,8 +47,21 @@ PLAYBOOK_REF_RE = re.compile(r"(?:references/)?([a-z0-9-]+-playbook\.md)")
 
 
 def find_default_cases_dir(plan_path: Path) -> Path | None:
-    for parent in [plan_path.resolve().parent, *plan_path.resolve().parents]:
-        candidate = parent / "shared" / "爆款详情页案例库" / "cases"
+    skill_root = Path(__file__).resolve().parents[1]
+    candidates: list[Path] = []
+    for parent in [plan_path.resolve().parent, *plan_path.resolve().parents, skill_root.parent]:
+        candidates.extend(
+            (
+                parent / "爆款详情页案例库" / "cases",
+                parent / "shared" / "爆款详情页案例库" / "cases",
+            )
+        )
+    seen: set[Path] = set()
+    for candidate in candidates:
+        candidate = candidate.resolve()
+        if candidate in seen:
+            continue
+        seen.add(candidate)
         if candidate.is_dir():
             return candidate
     return None
@@ -79,7 +101,7 @@ def detect_category(text: str, contracts: dict[str, Any], explicit: str | None) 
 
 def resolve_case_files(case_ids: list[str], cases_dir: Path | None) -> tuple[list[str], list[str], list[str]]:
     if not cases_dir or not cases_dir.is_dir():
-        return case_ids, [], []
+        return [], list(case_ids), []
     found: list[str] = []
     missing: list[str] = []
     thin_stubs: list[str] = []
@@ -116,12 +138,17 @@ def check_plan(
     elif len(hex_colors) < 2:
         warnings.append(f"仅检出 {len(hex_colors)} 个色值，建议写明「底调 + 主识别色」")
 
-    raw_case_ids = sorted(set(CASE_REF_RE.findall(text)))
+    case_scan_text = NON_CASE_NUM_RE.sub(" ", text)
+    raw_case_ids = sorted(set(CASE_REF_RE.findall(case_scan_text)))
     resolved_dir = cases_dir or find_default_cases_dir(plan_path)
+    if resolved_dir is not None and not resolved_dir.is_dir():
+        resolved_dir = None
     found_cases, missing_cases, thin_stubs = resolve_case_files(raw_case_ids, resolved_dir)
     if require_cases and not raw_case_ids:
         errors.append("plan.md 未显式引用任何案例卡编号（如 016 / 017 / 018）")
-    if missing_cases:
+    elif raw_case_ids and not resolved_dir:
+        errors.append("未找到爆款详情页案例库，无法验证案例卡引用（请提供 --cases-dir 或按安装说明放置同级案例库）")
+    if missing_cases and resolved_dir:
         errors.append(f"引用的案例卡在案例库中不存在: {', '.join(missing_cases)}")
 
     screen_rows = SCREEN_LINE_RE.findall(text)
@@ -195,7 +222,8 @@ def check_plan(
             msg = f"引用的案例卡为缩水壳卡（缺屏序表/能量波形/严禁迁移）: {', '.join(thin_stubs)}"
             (errors if enforce_contract else warnings).append(msg)
     elif enforce_contract:
-        warnings.append("未命中任何已登记品类契约（新行业请先完成标杆学习并登记 category-contracts.json，无法识别则询问用户）")
+        msg = "未命中任何已登记品类契约（新行业请先完成标杆学习并登记 category-contracts.json，无法识别则询问用户）"
+        (errors if strict_route else warnings).append(msg)
 
     return {
         "passed": not errors,
