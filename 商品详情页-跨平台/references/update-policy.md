@@ -38,13 +38,13 @@ DETAIL_SKILL_GITHUB_TOKEN=<运行环境提供的访问令牌>
 ```json
 {
   "skill_id": "商品详情页-跨平台",
-  "version": "1.11.1",
+  "version": "1.13.0",
   "channel": "stable",
   "source_mode": "zipball",
   "source_ref": "main",
   "required_files": [
     "SKILL.md",
-    "流程图-v1.11.1.md",
+    "流程图-v1.13.0.md",
     "skill-manifest.json",
     "错题库.md",
     "scripts/check_copy_text.py"

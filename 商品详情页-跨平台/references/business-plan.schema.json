@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "detail-page/business-plan.schema.json",
+  "title": "Detail page commercial plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "product_identity", "product_form_contract", "locked_claims", "evidence_map", "commercial_proposition", "screen_jobs", "closing_choice"],
+  "properties": {
+    "schema_version": {"type": "string", "const": "1.0"},
+    "product_identity": {
+      "type": "object",
+      "required": ["name", "sku", "unprepared_form", "prepared_form", "evidence_sources", "required_assets"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "sku": {"type": "string", "minLength": 1},
+        "unprepared_form": {"type": "string", "minLength": 1},
+        "prepared_form": {"type": "string", "minLength": 1},
+        "evidence_sources": {
+          "type": "array",
+          "minItems": 1,
+          "description": "项目内相对文件路径数组。",
+          "items": {"type": "string", "minLength": 1}
+        },
+        "required_assets": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["role", "path", "kind"],
+            "properties": {
+              "role": {"type": "string", "minLength": 1},
+              "path": {"type": "string", "minLength": 1},
+              "kind": {"type": "string", "minLength": 1}
+            }
+          }
+        }
+      }
+    },
+    "product_form_contract": {
+      "type": "object", "additionalProperties": false,
+      "required": ["ingredients", "forms", "actions", "relations", "forbidden_substitutes", "repetition_policy"],
+      "properties": {
+        "ingredients": {"$ref": "#/$defs/termEntries"},
+        "forms": {"$ref": "#/$defs/termEntries"},
+        "actions": {"$ref": "#/$defs/termEntries"},
+        "relations": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["id", "ingredient_ids", "form_ids", "required_terms"],
+            "properties": {
+              "id": {"type": "string", "minLength": 1},
+              "ingredient_ids": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+              "form_ids": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+              "required_terms": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+            }
+          }
+        },
+        "forbidden_substitutes": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "repetition_policy": {
+          "type": "object", "additionalProperties": false,
+          "required": ["scope", "fields", "allow_repeated_values"],
+          "properties": {
+            "scope": {"enum": ["adjacent", "all"]},
+            "fields": {"type": "array", "items": {"type": "string", "minLength": 1}},
+            "allow_repeated_values": {"type": "array", "items": {"type": "string"}}
+          }
+        }
+      }
+    },
+    "evidence_quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min_short_side": {"type": "integer", "minimum": 1},
+        "required_roles": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "locked_claims": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "evidence_map": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["claim", "sources"],
+        "properties": {
+          "claim": {"type": "string", "minLength": 1},
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "description": "项目内相对文件路径数组。",
+            "items": {"type": "string", "minLength": 1}
+          }
+        }
+      }
+    },
+    "commercial_proposition": {
+      "type": "object", "required": ["audience", "use_moment", "choice_reason", "visible_difference"],
+      "properties": {"audience": {"type": "string", "minLength": 1}, "use_moment": {"type": "string", "minLength": 1}, "choice_reason": {"type": "string", "minLength": 1}, "visible_difference": {"type": "string", "minLength": 1}}
+    },
+    "screen_jobs": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["screen_id", "buyer_question", "memory_point", "new_purchase_reason", "fact_evidence", "visual_anchor", "forbidden_substitutes", "ingredient_ids", "form_ids", "action_ids", "relation_ids", "asset_roles"],
+        "properties": {
+          "screen_id": {"type": "string", "pattern": "^(P|S)[0-9]+$"},
+          "buyer_question": {"type": "string", "minLength": 1},
+          "memory_point": {"type": "string", "minLength": 1},
+          "new_purchase_reason": {"type": "string", "minLength": 1},
+          "review_rows": {
+            "type": "array",
+            "description": "含营养/指标读数或 % NRV 的屏必须填写；每行 7 个非空字符串字段。source 须命中同屏 fact_evidence，value 为纯数字串（不含单位），nrv 仅写百分比（如 \"22%\"，不带 \"NRV\" 后缀），同屏 (label, basis) 不可重复。",
+            "items": {
+              "type": "object",
+              "required": ["source", "locator", "label", "basis", "value", "unit", "nrv"],
+              "maxProperties": 7,
+              "properties": {
+                "source": {"type": "string", "minLength": 1},
+                "locator": {"type": "string", "minLength": 1},
+                "label": {"type": "string", "minLength": 1},
+                "basis": {"type": "string", "minLength": 1},
+                "value": {"type": "string", "pattern": "^[0-9]+(?:\\.[0-9]+)?$"},
+                "unit": {"type": "string", "minLength": 1},
+                "nrv": {"type": "string", "minLength": 1, "description": "仅写百分比（如 \"22%\"），不要带 \"NRV\" 后缀。"}
+              },
+              "additionalProperties": false
+            }
+          },
+          "fact_evidence": {
+            "type": "array",
+            "minItems": 1,
+            "description": "项目内相对文件路径数组。",
+            "items": {"type": "string", "minLength": 1}
+          },
+          "visual_anchor": {
+            "type": "array",
+            "minItems": 1,
+            "description": "画面视觉锚点；actions[].required_terms 仅在 visual_anchor 中校验。",
+            "items": {"type": "string", "minLength": 1}
+          },
+          "forbidden_substitutes": {
+            "type": "array",
+            "items": {"type": "string", "minLength": 1}
+          },
+          "ingredient_ids": {"type": "array", "items": {"type": "string"}},
+          "form_ids": {"type": "array", "items": {"type": "string"}},
+          "action_ids": {
+            "type": "array",
+            "description": "非空时 asset_roles 不可为空；required_terms 仅检查 visual_anchor。",
+            "items": {"type": "string"}
+          },
+          "relation_ids": {"type": "array", "items": {"type": "string"}},
+          "asset_roles": {
+            "type": "array",
+            "description": "须与 render-spec.json 对应屏的资产角色精确相等（html_file 模式下为 images[].role 与非注释 {{asset:...}} 的并集）。",
+            "items": {"type": "string"}
+          }
+        }
+      }
+    },
+    "closing_choice": {"type": "string", "minLength": 1}
+  },
+  "$defs": {
+    "termEntries": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "required_terms"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "required_terms": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+        }
+      }
+    }
+  }
+}

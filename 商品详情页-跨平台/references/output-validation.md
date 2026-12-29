@@ -6,18 +6,18 @@
 
 ```bash
 # 常规文案文件检查 + 字数计数 + 锁定卖点保真 + 禁用词拦截
-py -3 scripts/check_copy_text.py --file ./copy.txt --count --language zh \
+python scripts/check_copy_text.py --file ./copy.txt --count --language zh \
   --locked-claims "核心卖点词1,核心卖点词2" \
   --banned-terms "未授权候选主词,旧错配料词"
 
-# 使用 JSON 清单文件（数组或含 locked_claims / banned_terms 键的对象）
-py -3 scripts/check_copy_text.py --file ./copy.txt --locked-claims ./locked.json --banned-terms ./banned.json
+# 使用 JSON 清单文件（推荐：当锁定词含全角逗号「，」时务必改用 JSON 文件，避免被拆分）
+python scripts/check_copy_text.py --file ./copy.txt --locked-claims ./locked.json --banned-terms ./banned.json
 
 # 检查内部策略稿（关闭面向买家文案的内部术语硬阻断）
-py -3 scripts/check_copy_text.py --no-internal-check "内部文案草案"
+python scripts/check_copy_text.py --no-internal-check "内部文案草案"
 
 # 直接传英文文案并按单词计数
-py -3 scripts/check_copy_text.py --count --language en "Whole grain morning cup"
+python scripts/check_copy_text.py --count --language en "Whole grain morning cup"
 ```
 
 规则与退出码：
@@ -87,11 +87,20 @@ python scripts/check_detail_output.py --screens-dir ./screens --report-dir ./qa-
 
 ```bash
 python scripts/check_plan_gate.py --plan ./plan.md
-# 冷启动极小众无案例库时允许显式豁免：
+# 完整严格品类路由 + 商业契约 + render-spec 一致性校验：
+python scripts/check_plan_gate.py --plan ./plan.md \
+  --cases-dir ../爆款详情页案例库/cases \
+  --strict-route \
+  --category food-nutrition \
+  --contracts ./references/category-contracts.json \
+  --business-plan ./business-plan.json \
+  --strict-business \
+  --render-spec ./render-spec.json
+# 冷启动极小众无案例库时允许显式豁免（仅独立预检，不适用于 detail_pipeline.py）：
 python scripts/check_plan_gate.py --plan ./plan.md --allow-no-case
 ```
 
-校验 4 项：① 检出实拍包装采样色值（`#RRGGBB`）；② 显式引用真实存在的案例卡编号（`cases/0XX-*.md`）；③ 明确规划真人在场/手部交互场景；④ 声明证据/脚注归位或反冷 PPT 配比（`≥70%` / `≤1` 核对屏）。纯增量脚本，不影响 v1.11.x 任何旧命令。
+校验 4 项基础门：① 检出实拍包装采样色值（`#RRGGBB`）；② 显式引用真实存在的案例卡编号（`cases/0XX-*.md`）；③ 明确规划真人在场/手部交互场景；④ 声明证据/脚注归位或反冷 PPT 配比（`≥70%` / `≤1` 核对屏）。附加参数 `--cases-dir`、`--strict-route`、`--category`、`--contracts`、`--business-plan`、`--strict-business`、`--render-spec` 用于启用三轴路由、品类契约、结构化商业策划与资产一致性硬门。
 
 ## 四、客观像素鲜活度体检（`scripts/check_color_energy.py`，增量 · 零云端成本）
 
@@ -99,6 +108,7 @@ python scripts/check_plan_gate.py --plan ./plan.md --allow-no-case
 
 ```bash
 python scripts/check_color_energy.py --screens-dir ./screens --ref-dir ./benchmark-slices
+# 默认豁免文件名包含以下子串的核对屏：--audit-skip "09,audit,trust,back"
 ```
 
 输出每屏 `CF`（Hasler–Süsstrunk 鲜活分）、`sat_mean`、`vivid_pct (S>30%)`、`muted_pct (S<12%)`、`contrast`，默认在连续 ≥2 张非核对屏出现 `CF < 26` 且 `muted > 65%` 或均值低于标杆 `78%` 时返回退出码 `1`。

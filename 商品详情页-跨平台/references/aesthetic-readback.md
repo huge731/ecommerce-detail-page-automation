@@ -115,3 +115,39 @@
 - 复核营养表、配料表、背标文字、规格与包装外观时，是否**直接打开本地最高清原图**对照，而非盲信二手 `evidence.md` 转录：通过 / 失败 / 未验
 - 原图文件路径 / 像素尺寸 / 与成图差异记录：
 - 核验结论：任一项目为「失败」或「未验」均不得签发最终放行，只定向返修对应屏或文案后重跑复验。
+
+## 零剧透独立盲审标准派发模板与一票否决卡
+
+### 可复制的零剧透派发模板
+
+派发时**必须使用纯只读 `auditor`**（禁止用 `research` 或执行者自身替代），严格隔离一切策划与生成上下文。
+
+```text
+你是独立只读盲审员（auditor）。请严守零剧透与只读原则：
+- 允许读取的绝对路径（仅限成品图与原始证据）：
+  1. 屏图：<PROJECT_ABS>/screens/01.png .. NN.png
+  2. 手机预览图：<PROJECT_ABS>/qa/01-mobile.png .. NN-mobile.png
+  3. 原始包装证据图：<EVIDENCE_ABS>/...（背标、营养表、包装正面、配料原图；**须实际位于项目根目录内**，以便回执 `source_files` 与 `references` 使用项目内相对路径绑定）
+  4. 脱敏书面确认单（如有）：<CONFIRM_ABS>/...（同样须位于项目根目录内）
+- 严禁读取或传入：
+  plan.md、business-plan.json、render-spec.json、evidence.md、src_html/、_html/ 以及任何生图提示词/渲染脚本。
+- 输出要求（**方案 A 两段式盲审交接**，详见 `references/pipeline-templates.md` 模块 6）：
+  1. 盲审员仅输出客观观察值、状态、画面依据与证据相对路径，**无需预先知道 `business-plan.json` 内的 `locator` 或 `readings` 顺序**；由主控在落盘 `review-input.json` 时按契约补齐 `locator` 自由文本与 `readings` 顺序，并核对原值（任何数值/单位/NRV% 差异仍硬阻断）。
+  2. 回执 JSON 中的 source_files 一律使用项目内相对路径（例如 screens/01.png、qa/01-mobile.png）；references 为 {相对路径: sha256} 对象。
+  3. 逐屏返回：
+     - screen_id（对应 render-spec 中的屏 ID，如 P1）与 png（如 01.png）
+     - observed_title（仅根据画面实读）
+     - commercial_matrix（每项状态仅限 PASS / LOW / FAIL，附画面依据）
+     - fact_matrix（每项状态仅限 PASS / FAIL，附原图对比依据）
+     - readings（7 字段数组：source、locator、label、basis、value、unit、nrv）
+  3. 对照下方「商业审美与事实一票否决卡」逐项检查，任一命中即判 FAIL 并写入 blocking_items（每项含 {screen, matrix, criterion}）。
+```
+
+### 商业审美与事实一票否决卡（任一命中即判 `FAIL` 阻断）
+
+1. **大字报/无字号级差**：全篇使用无衬线粗大字平铺、角注/脚注 `>22px`、主标题与正文缺少明显层次。
+2. **遮罩糊脸或洗白手部**：顶部白雾、强渐变或半透遮罩覆盖人物五官或交互双手。
+3. **悬空 2D 贴图**：小包/外袋无支撑面、无合理透视与接地影、直接压在人物衣物前方，或影棚光与环境光严重割裂。
+4. **背标/配料手机端不可读**：背标原件缩成小图且未在同屏高清重排完整配料表/核心合规字段（标准号、厂址电话等）。
+5. **二次修约向上偏差**：营养/指标折算先将单份数值圆整再计算 `% NRV` 导致百分比向上偏差，或卡片、进度条漏标 `/100g`、`/份` 基准。
+6. **无证据规格对比误导**：在证据仅包含单一装法时宣称“同款配方两种装法”等无依据对照结论。

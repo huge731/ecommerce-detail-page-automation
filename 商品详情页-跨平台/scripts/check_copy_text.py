@@ -116,7 +116,7 @@ def find_cross_screen_collisions(
             gram = clean[i:i + gram_len]
             if any(gram in ex or ex in gram for ex in norm_exempt if len(ex) >= 3):
                 continue
-            if re.search(r"(?:g/100g|100g|kcal|NRV|31g|10g|小包)", gram, flags=re.IGNORECASE):
+            if re.search(r"(?:g/100g|100g|kcal|NRV|小包)", gram, flags=re.IGNORECASE):
                 continue
             gram_map.setdefault(gram, set()).add(sid)
     collisions: list[dict[str, Any]] = []

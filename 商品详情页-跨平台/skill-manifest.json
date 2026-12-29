@@ -1,6 +1,6 @@
 {
   "skill_id": "商品详情页-跨平台",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "channel": "stable",
   "update_source": {
     "provider": "github",
@@ -13,11 +13,12 @@
   },
   "required_files": [
     "SKILL.md",
-    "流程图-v1.12.0.md",
+    "流程图-v1.13.0.md",
     "skill-manifest.json",
     "安装与升级.md",
     "错题库.md",
     "references/aesthetic-readback.md",
+    "references/html-recipes.md",
     "references/audience-aesthetic-map.md",
     "references/module-copy-rules.md",
     "references/preference-rules.md",
@@ -37,6 +38,14 @@
     "scripts/check_plan_gate.py",
     "scripts/check_color_energy.py",
     "scripts/check_whitespace_gate.py",
-    "references/output-validation.md"
+    "references/output-validation.md",
+    "scripts/runtime_probe.py",
+    "scripts/design_system.py",
+    "scripts/render_detail_page.py",
+    "scripts/build_review_pack.py",
+    "references/business-plan.schema.json",
+    "scripts/review_policy.py",
+    "scripts/detail_pipeline.py",
+    "references/pipeline-templates.md"
   ]
 }

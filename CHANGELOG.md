@@ -1,5 +1,12 @@
 # 更新记录
 
+## v1.13.0
+
+- **端到端流水线与冷启动加固**：新增 `scripts/detail_pipeline.py`、`scripts/render_detail_page.py`、`scripts/build_review_pack.py`、`scripts/review_policy.py`、`scripts/design_system.py`、`scripts/runtime_probe.py`、`references/business-plan.schema.json`、`references/html-recipes.md` 与 `references/pipeline-templates.md`（必需文件清单由 26 项升级为 35 项），打通 `init -> preflight -> plan-gate -> product-form -> render -> validate -> review-record -> business-gate -> finalize` 完整闭环，消除冷启动断点与脑补依赖。
+- **可商用字体白名单与安全加固**：`design_system.py` 移除受限系统字体回退；`runtime_probe.py` 改为开源字体正白名单并检测 `numpy`；`update_skill.py` 增加 `_safe_extract_zip` 防 zip-slip；`check_color_energy.py` 与 `check_copy_text.py` 修复参数格式与残留硬编码；`render_detail_page.py` 全量渲染自动清理旧 `geometry.json` / `screen-map.json` 键并跳过 HTML 注释占位符替换。
+- **独立盲审与绑定契约**：`review_policy.py` 引入 `review_contract`、`validate_bindings` 与 `HTMLParser` `% NRV` 精确解析，强制校对屏号、逐字标题、PNG/移动图与证据文件哈希及营养读数，并明确两阶段零剧透盲审交接规程。
+- **文档与配方同步**：归档 `流程图-v1.12.0.md` 至 `archive/v1.12.0/`，新增 `流程图-v1.13.0.md`；同步更新 `SKILL.md`、`安装与升级.md`、`references/output-validation.md`、`references/aesthetic-readback.md`、`references/update-policy.md` 与 `references/html-recipes.md`（8 套配方全部通过 `check_copy_text.py`）。
+
 ## v1.12.0
 
 - **品类成交契约注册表（单一真源）**：新增 `references/category-contracts.json`，将跨品类不变常量与品类专属成交变量（必交证据槽位、`max_proof_screens` 报告屏上限、`forbidden_playbooks` 禁混邻类卡、盲审必答 3 问）彻底解耦；`scripts/check_plan_gate.py` 升级支持 `--strict-route` / `--category` 四项硬拦截（100% 向后兼容 `v1.11.x`）。

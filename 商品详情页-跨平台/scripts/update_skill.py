@@ -21,7 +21,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 
@@ -47,7 +47,7 @@ def write_status(status: str, **fields: Any) -> int:
 
 
 def request_bytes(url: str, token: str | None = None, accept: str = "application/json") -> bytes:
-    headers = {"Accept": accept, "User-Agent": "detail-page-skill-updater/1.12.0"}
+    headers = {"Accept": accept, "User-Agent": "detail-page-skill-updater/1.13.0"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
     request = urllib.request.Request(url, headers=headers)
@@ -142,6 +142,28 @@ def download_asset(args: argparse.Namespace, remote: dict[str, Any], local_manif
     output.write_bytes(request_bytes(asset["url"], token, "application/octet-stream"))
 
 
+def _safe_extract_zip(package: zipfile.ZipFile, dest: Path) -> None:
+    dest_resolved = dest.resolve()
+    dest_resolved.mkdir(parents=True, exist_ok=True)
+    for info in package.infolist():
+        name = info.filename
+        if "\x00" in name:
+            raise UpdateError(f"unsafe zip entry path: {name!r}")
+        parts = name.replace("\\", "/").split("/")
+        if (
+            name.startswith(("/", "\\"))
+            or PureWindowsPath(name).drive
+            or PureWindowsPath(name).is_absolute()
+            or PurePosixPath(name).is_absolute()
+            or ".." in parts
+        ):
+            raise UpdateError(f"unsafe zip entry path: {name!r}")
+        target = (dest_resolved / name).resolve()
+        if target != dest_resolved and not target.is_relative_to(dest_resolved):
+            raise UpdateError(f"zip entry escapes destination: {name!r}")
+        package.extract(info, dest_resolved)
+
+
 def find_skill_root(staging: Path, skill_id: str) -> Path:
     candidates = []
     for manifest_path in staging.rglob("skill-manifest.json"):
@@ -225,7 +247,7 @@ def main() -> int:
                     raise UpdateError("release asset SHA256 mismatch")
             extract = temp / "extract"
             with zipfile.ZipFile(archive) as package:
-                package.extractall(extract)
+                _safe_extract_zip(package, extract)
             staged_root = find_skill_root(extract, str(local["skill_id"]))
             validate_staging(staged_root, remote, local)
             # Windows cannot move a directory while this process is using it as

@@ -66,7 +66,7 @@ def main() -> int:
     parser.add_argument("--screens-dir", type=Path, required=True, help="Directory of exported detail-page screens.")
     parser.add_argument("--ref-dir", type=Path, default=None, help="Optional benchmark slice directory to compare averages.")
     parser.add_argument("--cf-min", type=float, default=26.0, help="Low colorfulness threshold (default: 26.0).")
-    parser.add_argument("--muted-max", type=float, default=65.0, help="High greyish/muted pixel threshold % (default: 65.0).")
+    parser.add_argument("--muted-max", type=float, default=65.0, help="High greyish/muted pixel threshold %% (default: 65.0).")
     parser.add_argument("--audit-skip", type=str, default="09,audit,trust,back", help="Comma-separated substrings to exempt audit screen.")
     args = parser.parse_args()
 

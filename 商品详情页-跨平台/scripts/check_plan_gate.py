@@ -18,8 +18,10 @@ Purely backward-compatible with v1.11.x / v1.12.0 CLI flags.
 from __future__ import annotations
 
 import argparse
+from html import unescape
 import json
 import re
+import struct
 import sys
 from pathlib import Path
 from typing import Any
@@ -45,11 +47,338 @@ ANTI_MOTIF_RE = re.compile(r"(?:排除母题|冲突母题|明确排除|Anti-Arch
 SCREEN_LINE_RE = re.compile(r"^\s*\|\s*(?:P|S)\d+[^\n|]*\|.*$", re.MULTILINE)
 PLAYBOOK_REF_RE = re.compile(r"(?:references/)?([a-z0-9-]+-playbook\.md)")
 
+BUSINESS_REQUIRED = {
+    "product_identity": ["name", "sku", "unprepared_form", "prepared_form", "evidence_sources", "required_assets"],
+    "commercial_proposition": ["audience", "use_moment", "choice_reason", "visible_difference"],
+}
+
+
+def read_image_dimensions(path: Path) -> tuple[int, int] | None:
+    """Read common raster dimensions without adding an imaging dependency."""
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None
+    if data.startswith(b"\x89PNG\r\n\x1a\n") and len(data) >= 24:
+        return struct.unpack(">II", data[16:24])
+    if data.startswith(b"\xff\xd8"):
+        index = 2
+        while index + 9 < len(data):
+            if data[index] != 0xFF:
+                index += 1
+                continue
+            marker = data[index + 1]
+            index += 2
+            if marker in (0xD8, 0xD9):
+                continue
+            if index + 2 > len(data):
+                break
+            length = struct.unpack(">H", data[index:index + 2])[0]
+            if marker in set(range(0xC0, 0xC4)) | set(range(0xC5, 0xC8)) | set(range(0xC9, 0xCC)) | set(range(0xCD, 0xD0)):
+                if index + 7 <= len(data):
+                    height, width = struct.unpack(">HH", data[index + 3:index + 7])
+                    return width, height
+            index += max(length, 2)
+    if path.suffix.lower() == ".svg":
+        text = data.decode("utf-8", errors="ignore")
+        embedded = re.search(r"<image\b[^>]*\bwidth=\"(\d+)\"[^>]*\bheight=\"(\d+)\"", text, re.I)
+        if embedded:
+            return int(embedded.group(1)), int(embedded.group(2))
+        viewport = re.search(r"<svg\b[^>]*\bwidth=\"([\d.]+)\"[^>]*\bheight=\"([\d.]+)\"", text, re.I)
+        if viewport:
+            return int(float(viewport.group(1))), int(float(viewport.group(2)))
+    return None
+
+
+def check_evidence_resolution(contract_path: Path, asset_by_role: dict[str, dict[str, Any]]) -> tuple[list[str], list[str], list[dict[str, Any]]]:
+    """Evidence resolution is a warning signal. Readability decides blocking."""
+    errors: list[str] = []
+    warnings: list[str] = []
+    findings: list[dict[str, Any]] = []
+    quality = {}
+    try:
+        data = json.loads(contract_path.read_text(encoding="utf-8"))
+        quality = data.get("evidence_quality") or {}
+    except (OSError, json.JSONDecodeError):
+        return errors, warnings, findings
+    default_min = int(quality.get("min_short_side", 1200))
+    roles = quality.get("required_roles", ["back_label", "nutrition_evidence", "label"])
+    if not isinstance(roles, list):
+        roles = ["back_label", "nutrition_evidence", "label"]
+    for role, asset in asset_by_role.items():
+        if role not in roles and asset.get("kind") not in roles:
+            continue
+        raw_path = asset.get("path")
+        path = (contract_path.parent / raw_path).resolve() if isinstance(raw_path, str) else None
+        dimensions = read_image_dimensions(path) if path and path.is_file() else None
+        item = {"role": role, "path": raw_path, "dimensions": dimensions, "min_short_side": default_min}
+        findings.append(item)
+        if dimensions is None:
+            errors.append(f"证据清晰度无法读取: {role} -> {raw_path}")
+            continue
+        if min(dimensions) < default_min:
+            warnings.append(f"EVIDENCE_RESOLUTION_WARNING: {role} -> {raw_path} 尺寸={dimensions[0]}x{dimensions[1]}，建议短边 >= {default_min}，需以实际可读性复核")
+    return errors, warnings, findings
+
+
+def _strip_html_comments(raw_html: str) -> str:
+    return re.sub(r"<!--.*?-->", " ", raw_html, flags=re.DOTALL)
+
+
+def _strip_html_visible_text(raw_html: str) -> str:
+    cleaned = re.sub(r"<(style|script)\b[^>]*>.*?</\1>", " ", raw_html, flags=re.IGNORECASE | re.DOTALL)
+    cleaned = _strip_html_comments(cleaned)
+    cleaned = re.sub(r"<[^>]+>", " ", cleaned)
+    return unescape(cleaned)
+
+
+def check_business_plan(contract_path: Path, render_spec_path: Path | None = None) -> tuple[list[str], dict[str, Any]]:
+    errors: list[str] = []
+    details: dict[str, Any] = {"contract_file": str(contract_path), "screen_count": 0, "duplicate_reasons": []}
+    try:
+        data = json.loads(contract_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"商业策划契约无法读取或不是有效 JSON: {exc}"], details
+    if not isinstance(data, dict):
+        return ["商业策划契约顶层必须为对象"], details
+    if data.get("schema_version") != "1.0":
+        errors.append("商业策划契约 schema_version 必须为 1.0")
+    for key in ("locked_claims", "evidence_map", "screen_jobs", "closing_choice"):
+        value = data.get(key)
+        if not value:
+            errors.append(f"商业策划契约缺少非空字段: {key}")
+    for parent, fields in BUSINESS_REQUIRED.items():
+        value = data.get(parent)
+        if not isinstance(value, dict):
+            errors.append(f"商业策划契约字段必须为对象: {parent}")
+            continue
+        for field in fields:
+            if not value.get(field):
+                errors.append(f"商业策划契约缺少非空字段: {parent}.{field}")
+    identity = data.get("product_identity") or {}
+    if not isinstance(identity, dict):
+        identity = {}
+    required_assets = identity.get("required_assets") or []
+    if not isinstance(required_assets, list):
+        errors.append("product_identity.required_assets 必须为数组")
+        required_assets = []
+    asset_by_role: dict[str, dict[str, Any]] = {}
+    for index, asset in enumerate(required_assets):
+        if not isinstance(asset, dict):
+            errors.append(f"product_identity.required_assets[{index}] 必须为对象")
+            continue
+        role, path, kind = asset.get("role"), asset.get("path"), asset.get("kind")
+        if not isinstance(role, str) or not role or not isinstance(path, str) or not path or not isinstance(kind, str) or not kind:
+            errors.append(f"product_identity.required_assets[{index}] 缺少 role/path 或 kind 无效")
+            continue
+        if role in asset_by_role:
+            errors.append(f"product_identity.required_assets 存在重复角色: {role}")
+        asset_by_role[role] = asset
+    details["required_asset_roles"] = sorted(asset_by_role)
+    resolution_errors, resolution_warnings, resolution_findings = check_evidence_resolution(contract_path, asset_by_role)
+    errors.extend(resolution_errors)
+    details["evidence_resolution"] = resolution_findings
+    details["evidence_warnings"] = resolution_warnings
+    render_assets: dict[str, Any] | None = None
+    if render_spec_path:
+        try:
+            render_spec = json.loads(render_spec_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            errors.append(f"render-spec 无法读取或不是有效 JSON: {exc}")
+            render_spec = {}
+        spec_assets = render_spec.get("assets") if isinstance(render_spec, dict) else None
+        if not isinstance(spec_assets, dict):
+            errors.append("render-spec 缺少 assets 对象")
+            spec_assets = {}
+        render_assets = spec_assets
+        for role, asset in asset_by_role.items():
+            expected = asset.get("path")
+            actual = spec_assets.get(role)
+            if actual != expected:
+                errors.append(f"商品形态资产角色不一致: {role} 计划={expected} render-spec={actual}")
+            if isinstance(actual, str) and actual:
+                actual_path = render_spec_path.parent / actual
+                if not actual_path.is_file():
+                    errors.append(f"商品形态真实资产不存在: {role} -> {actual}")
+
+    claims = set(data.get("locked_claims") or [])
+    mapped = {item.get("claim") for item in data.get("evidence_map") or [] if isinstance(item, dict)}
+    for claim in sorted(claims - mapped):
+        errors.append(f"LOCKED 卖点没有 evidence_map: {claim}")
+    form_contract = data.get("product_form_contract")
+    if not isinstance(form_contract, dict):
+        errors.append("商业策划契约缺少对象: product_form_contract")
+        form_contract = {}
+    contract_sets: dict[str, dict[str, dict[str, Any]]] = {}
+    for collection in ("ingredients", "forms", "actions", "relations"):
+        values = form_contract.get(collection) or []
+        if not isinstance(values, list):
+            errors.append(f"product_form_contract.{collection} 必须为数组")
+            values = []
+        indexed: dict[str, dict[str, Any]] = {}
+        for index, item in enumerate(values):
+            if not isinstance(item, dict) or not isinstance(item.get("id"), str) or not item["id"]:
+                errors.append(f"product_form_contract.{collection}[{index}] 必须包含非空 id")
+                continue
+            if item["id"] in indexed:
+                errors.append(f"product_form_contract.{collection} 存在重复 id: {item['id']}")
+            indexed[item["id"]] = item
+            if collection in {"ingredients", "forms", "actions"} and (not isinstance(item.get("required_terms"), list) or not item["required_terms"]):
+                errors.append(f"product_form_contract.{collection}[{index}].required_terms 必须为非空数组")
+            if collection == "relations":
+                if not isinstance(item.get("ingredient_ids"), list) or not item["ingredient_ids"]:
+                    errors.append(f"product_form_contract.relations[{index}].ingredient_ids 必须为非空数组")
+                if not isinstance(item.get("form_ids"), list) or not item["form_ids"]:
+                    errors.append(f"product_form_contract.relations[{index}].form_ids 必须为非空数组")
+                if not isinstance(item.get("required_terms"), list) or not item["required_terms"]:
+                    errors.append(f"product_form_contract.relations[{index}].required_terms 必须为非空数组")
+        contract_sets[collection] = indexed
+    for relation in contract_sets["relations"].values():
+        for ingredient_id in relation.get("ingredient_ids", []):
+            if ingredient_id not in contract_sets["ingredients"]:
+                errors.append(f"product_form_contract.relations 引用未知成分: {ingredient_id}")
+        for form_id in relation.get("form_ids", []):
+            if form_id not in contract_sets["forms"]:
+                errors.append(f"product_form_contract.relations 引用未知形态: {form_id}")
+    forbidden_terms = form_contract.get("forbidden_substitutes") or []
+    if not isinstance(forbidden_terms, list) or any(not isinstance(term, str) or not term for term in forbidden_terms):
+        errors.append("product_form_contract.forbidden_substitutes 必须为字符串数组")
+        forbidden_terms = []
+
+    jobs = data.get("screen_jobs") or []
+    if not isinstance(jobs, list):
+        errors.append("screen_jobs 必须为数组")
+        jobs = []
+    details["screen_count"] = len(jobs)
+    required_job_fields = ("screen_id", "buyer_question", "memory_point", "new_purchase_reason", "fact_evidence", "visual_anchor", "forbidden_substitutes", "ingredient_ids", "form_ids", "action_ids", "relation_ids", "asset_roles")
+    seen: set[str] = set()
+    previous_values: dict[str, Any] = {}
+    repetition_policy = form_contract.get("repetition_policy") or {}
+    if not isinstance(repetition_policy, dict):
+        errors.append("product_form_contract.repetition_policy 必须为对象")
+        repetition_policy = {}
+    repeated_fields = repetition_policy.get("fields", ["new_purchase_reason"])
+    if not isinstance(repeated_fields, list) or any(not isinstance(field, str) for field in repeated_fields):
+        errors.append("product_form_contract.repetition_policy.fields 必须为字符串数组")
+        repeated_fields = ["new_purchase_reason"]
+    repeat_allowlist = repetition_policy.get("allow_repeated_values", [])
+    if not isinstance(repeat_allowlist, list) or any(not isinstance(value, str) for value in repeat_allowlist):
+        errors.append("product_form_contract.repetition_policy.allow_repeated_values 必须为字符串数组")
+        repeat_allowlist = []
+    allow_repeats = set(repeat_allowlist)
+    compare_adjacent = repetition_policy.get("scope", "adjacent") == "adjacent"
+    seen_repetition_values: dict[str, set[str]] = {field: set() for field in repeated_fields}
+    for index, job in enumerate(jobs):
+        if not isinstance(job, dict):
+            errors.append(f"screen_jobs[{index}] 必须为对象")
+            continue
+        sid = job.get("screen_id")
+        if sid in seen:
+            errors.append(f"screen_jobs 存在重复屏号: {sid}")
+        if sid:
+            seen.add(sid)
+        for field in required_job_fields:
+            value = job.get(field)
+            if field not in job or value is None or (isinstance(value, str) and not value.strip()) or (isinstance(value, list) and not value and field in ("visual_anchor", "fact_evidence")):
+                errors.append(f"screen_jobs[{index}] 缺少非空字段: {field}")
+        for field in repeated_fields:
+            value = job.get(field)
+            if not isinstance(value, str) or not value:
+                continue
+            repeated = value == previous_values.get(field) if compare_adjacent else value in seen_repetition_values[field]
+            if repeated and value not in allow_repeats:
+                details["duplicate_reasons"].append(sid)
+                errors.append(f"屏任务字段重复 ({field}): {sid}")
+            previous_values[field] = value
+            seen_repetition_values[field].add(value)
+
+        job_text_parts = [job.get("memory_point"), job.get("buyer_question"), job.get("new_purchase_reason")]
+        for field in ("fact_evidence", "visual_anchor"):
+            value = job.get(field)
+            if isinstance(value, list):
+                job_text_parts.extend(value)
+        job_text = " ".join(str(value) for value in job_text_parts if value is not None)
+        html_visible = ""
+        html_roles: list[str] = []
+        screen_for_job: dict[str, Any] | None = None
+        if render_spec_path and isinstance(render_spec, dict):
+            screens = render_spec.get("screens", [])
+            if len(screens) == len(jobs) and index < len(screens) and screens[index].get("id") == sid:
+                screen_for_job = screens[index]
+                if screen_for_job.get("html_file"):
+                    spec_root = render_spec_path.resolve().parent
+                    html_path = (spec_root / screen_for_job["html_file"]).resolve()
+                    if html_path.is_relative_to(spec_root) and html_path.is_file():
+                        html_raw = html_path.read_text(encoding="utf-8", errors="ignore")
+                        html_no_comments = _strip_html_comments(html_raw)
+                        html_roles = re.findall(r"\{\{\s*asset:([^{}\s]+)\s*\}\}", html_no_comments)
+                        html_visible = _strip_html_visible_text(html_raw)
+        if html_visible:
+            job_text += " " + html_visible
+        for collection, job_field in (("ingredients", "ingredient_ids"), ("forms", "form_ids"), ("actions", "action_ids"), ("relations", "relation_ids")):
+            referenced = job.get(job_field, [])
+            if not isinstance(referenced, list):
+                errors.append(f"screen_jobs[{index}].{job_field} 必须为数组")
+                continue
+            for item_id in referenced:
+                item = contract_sets[collection].get(item_id)
+                if item is None:
+                    errors.append(f"screen_jobs[{index}] 引用未知 {job_field}: {item_id}")
+                    continue
+                required_terms = list(item.get("required_terms", []))
+                if collection == "relations":
+                    for related_collection, related_ids in (("ingredients", "ingredient_ids"), ("forms", "form_ids")):
+                        for related_id in item.get(related_ids, []):
+                            component = contract_sets[related_collection].get(related_id, {})
+                            component_terms = component.get("required_terms", [])
+                            required_terms.extend(component_terms)
+                for term in required_terms:
+                    haystack = " ".join(job.get("visual_anchor", [])) if collection == "actions" else job_text
+                    if isinstance(term, str) and term and term not in haystack:
+                        errors.append(f"screen_jobs[{index}] 未体现 {collection} {item_id} 所需内容: {term}")
+        asset_roles = job.get("asset_roles", [])
+        if not isinstance(asset_roles, list):
+            errors.append(f"screen_jobs[{index}].asset_roles 必须为数组")
+            asset_roles = []
+        for role in asset_roles:
+            if role not in asset_by_role:
+                errors.append(f"screen_jobs[{index}] 引用未登记资产角色: {role}")
+            elif render_spec_path and render_assets is not None and role not in render_assets:
+                errors.append(f"render-spec 缺少屏幕所需资产角色: {role}")
+        if job.get("action_ids") and not asset_roles:
+            errors.append(f"screen_jobs[{index}] 含动作任务却没有绑定商品或场景资产角色")
+        if render_spec_path and isinstance(render_spec, dict):
+            if screen_for_job is None:
+                errors.append(f"{sid}: screen order/count differs from screen_jobs")
+            else:
+                screen = screen_for_job
+                images = screen.get("images", [])
+                if screen.get("html_file"):
+                    spec_root = render_spec_path.resolve().parent
+                    html_path = (spec_root / screen["html_file"]).resolve()
+                    if not (html_path.is_relative_to(spec_root) and html_path.is_file()):
+                        errors.append(f"{sid}: invalid html_file: {screen['html_file']}")
+                    declared_roles = {i.get("role", "") for i in images} | set(html_roles)
+                    if set(asset_roles) != declared_roles or any(
+                        i.get("path") != render_assets.get(i.get("role")) for i in images
+                    ) or any(role not in render_assets for role in html_roles):
+                        errors.append(f"{sid}: screen asset role/path mismatch")
+                else:
+                    if sorted(asset_roles) != sorted(i.get("role", "") for i in images) or any(
+                        i.get("path") != render_assets.get(i.get("role")) for i in images
+                    ):
+                        errors.append(f"{sid}: screen asset role/path mismatch")
+                job_text += " " + json.dumps(screen, ensure_ascii=False)
+        for term in [*forbidden_terms, *job.get("forbidden_substitutes", [])]:
+            if term in job_text:
+                errors.append(f"screen_jobs[{index}] 命中 product_form_contract 禁止替代词: {term}")
+    return errors, details
+
 
 def find_default_cases_dir(plan_path: Path) -> Path | None:
     skill_root = Path(__file__).resolve().parents[1]
     candidates: list[Path] = []
-    for parent in [plan_path.resolve().parent, *plan_path.resolve().parents, skill_root.parent]:
+    for parent in [plan_path.resolve().parent, *plan_path.resolve().parents, skill_root.parent, *skill_root.parents[1:3]]:
         candidates.extend(
             (
                 parent / "爆款详情页案例库" / "cases",
@@ -127,10 +456,21 @@ def check_plan(
     strict_route: bool = False,
     category: str | None = None,
     contracts_path: Path | None = None,
+    business_plan_path: Path | None = None,
+    strict_business: bool = False,
+    render_spec_path: Path | None = None,
 ) -> dict[str, Any]:
     text = plan_path.read_text(encoding="utf-8")
     errors: list[str] = []
     warnings: list[str] = []
+    business_errors: list[str] = []
+    business_details: dict[str, Any] = {"enabled": False}
+    if business_plan_path:
+        business_errors, business_details = check_business_plan(business_plan_path, render_spec_path)
+        business_details["enabled"] = True
+        errors.extend(business_errors)
+    elif strict_business:
+        errors.append("严格商业策划门要求 --business-plan")
 
     hex_colors = sorted(set(m.upper() for m in HEX_COLOR_RE.findall(text)))
     if not hex_colors:
@@ -144,12 +484,15 @@ def check_plan(
     if resolved_dir is not None and not resolved_dir.is_dir():
         resolved_dir = None
     found_cases, missing_cases, thin_stubs = resolve_case_files(raw_case_ids, resolved_dir)
-    if require_cases and not raw_case_ids:
+    cases_required = require_cases and (strict_route or category)
+    if cases_required and not raw_case_ids:
         errors.append("plan.md 未显式引用任何案例卡编号（如 016 / 017 / 018）")
     elif raw_case_ids and not resolved_dir:
-        errors.append("未找到爆款详情页案例库，无法验证案例卡引用（请提供 --cases-dir 或按安装说明放置同级案例库）")
+        msg = "未找到爆款详情页案例库，无法验证案例卡引用（请提供 --cases-dir 或按安装说明放置同级案例库）"
+        (errors if strict_route or category else warnings).append(msg)
     if missing_cases and resolved_dir:
-        errors.append(f"引用的案例卡在案例库中不存在: {', '.join(missing_cases)}")
+        msg = f"引用的案例卡在案例库中不存在: {', '.join(missing_cases)}"
+        (errors if strict_route or category else warnings).append(msg)
 
     screen_rows = SCREEN_LINE_RE.findall(text)
     human_screen_rows = [r for r in screen_rows if HUMAN_SCENE_RE.search(r)]
@@ -250,6 +593,9 @@ def check_plan(
         "route_anti_motifs": anti_motif_hits,
         "errors": errors,
         "warnings": warnings,
+        "business_plan": business_details,
+        "business_errors": business_errors,
+        "business_warnings": business_details.get("evidence_warnings", []),
     }
 
 
@@ -263,6 +609,9 @@ def main() -> int:
     parser.add_argument("--strict-route", action="store_true", help="Fail if 3-axis routing or category-contract checks fail")
     parser.add_argument("--category", type=str, default=None, help="Explicit category contract ID (e.g. skincare-beauty, homecare-scent)")
     parser.add_argument("--contracts", type=Path, default=None, help="Override path to category-contracts.json")
+    parser.add_argument("--business-plan", type=Path, default=None, help="Path to structured commercial plan JSON")
+    parser.add_argument("--strict-business", action="store_true", help="Require and validate the structured commercial plan")
+    parser.add_argument("--render-spec", type=Path, default=None, help="Render specification used for product-form asset consistency")
     args = parser.parse_args()
 
     if not args.plan.is_file():
@@ -276,6 +625,9 @@ def main() -> int:
         strict_route=args.strict_route,
         category=args.category,
         contracts_path=args.contracts,
+        business_plan_path=args.business_plan,
+        strict_business=args.strict_business,
+        render_spec_path=args.render_spec,
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result["passed"] else 1
