@@ -2,7 +2,7 @@
 name: "商品详情页-跨平台"
 description: "跨 agent 通用的电商详情页生产技能：证据池→钩子→屏序→生图→机器自检，全流程只依赖文件系统、任意生图渠道与 agent 视觉能力，不绑定任何特定工作台或模型。案例库不足时可浏览器自采补库，自带错题库自我进化机制。当用户说「做详情页」「商品详情」「PDP」「详情页长图」时，可在任意通用 AI Agent（如 Claude Code / OpenClaw / 千问 / 任意 CLI agent）中使用。"
 metadata:
-  version: "1.13.0"
+  version: "1.13.1"
   author: "坊趣内容工作台"
   owner: "fangqu"
   tag: ecommerce
@@ -22,7 +22,7 @@ metadata:
 
 开工前先读取同目录 `skill-manifest.json` 和 `references/update-policy.md`，再运行 `python scripts/validate_skill_install.py`。如果更新源已配置，运行 `python scripts/update_skill.py` 检查 GitHub Release（`huge731/ecommerce-detail-page-automation`，清单 `latest.json`；公开仓默认免 Token）。版本检查必须先于商品任务。
 
-- `UPDATED`：重新读取新版 `SKILL.md`、`流程图-v1.13.0.md` 与 `references/update-policy.md` 后再按新版执行。
+- `UPDATED`：重新读取新版 `SKILL.md`、`流程图-v1.13.1.md` 与 `references/update-policy.md` 后再按新版执行。
 - `CURRENT`：继续当前版本。
 - `CHECK_UNAVAILABLE` 或普通 `UPDATE_FAILED`：保留当前版本并记录原因，普通商品项目继续执行，不增加用户问答。仅用户明确要求必须使用最新版本时才在该节点阻断。
 - 更新脚本只读取运行环境中的 GitHub connector、`DETAIL_SKILL_GITHUB_TOKEN`、`GITHUB_TOKEN` 或 `GH_TOKEN`，严禁把凭据写入文件、日志、商品证据或项目产物。
@@ -30,11 +30,11 @@ metadata:
 
 ## 执行入口
 
-开工前先读取同目录 `流程图-v1.13.0.md`。本文件采用**渐进披露（Progressive Disclosure）**：主入口控制在 320 行内，只保留核心调度、不可妥协底线与硬锁；细分模板按需读取 `references/`。
+开工前先读取同目录 `流程图-v1.13.1.md`。本文件采用**渐进披露（Progressive Disclosure）**：主入口控制在 320 行内，只保留核心调度、不可妥协底线与硬锁；细分模板按需读取 `references/`。
 
 普通项目按流程图完成资料识别、营销策划、场景判断、文案定稿、生图合成、机器校验、盲审与定向返修。默认采用方案确认模式，先集中补充影响商业方向的必要信息，再输出简版制作方案，由用户选择直接制作、先做首屏、调整方案或只保留策划。用户明确要求按 AI 判断直接制作完整套时，展示简短执行摘要后直接推进，不重复等待确认。仅当真实商品身份、主推 SKU、关键规格、价格活动、包装原图缺失，或用户锁定卖点与实拍/法规存在硬冲突时，才在对应阻断节点单点停下确认。
 
-# 商品详情页-跨平台 v1.13.0：薄主 Skill + 双独立资源库
+# 商品详情页-跨平台 v1.13.1：薄主 Skill + 双独立资源库
 
 > 本版为跨平台通用版，所有落点为纯文件系统操作、生图渠道可插拔，不绑定特定平台、网关或模型。验收对象是**可直接上架的完整商品详情页**（分屏 PNG + 无缝长图 + 复核页 + 自检报告），不是单张产品摄影、场景图或海报。v1.13.0 在 v1.12.0（≥70% 欲望/摄影/情绪/场景、真人在场配比、证据退居脚注、香氛洗护家清赛道卡、`check_plan_gate.py` 预检门）基础上，升级为**商业精排 `html_file` 默认通道 + `design_system.py` + 8 套脱敏样板库 `html-recipes.md`、Playwright 确定性离线渲染与字号级差硬门、绑定式零剧透独立盲审（`review_policy.py`）、`business-gate`/`finalize` 放行链与 `SIL OFL-1.1` 商用字体授权探测**，并保持与 v1.12.0 / v1.11.x 全部脚本与参数 100% 向后兼容。
 
@@ -252,7 +252,7 @@ metadata:
 
 | 按需读取文件 | 触发时机 |
 |---|---|
-| `流程图-v1.13.0.md` | 开工必读，核对 0～16 步输入输出、硬锁与门控 |
+| `流程图-v1.13.1.md` | 开工必读，核对 0～16 步输入输出、硬锁与门控 |
 | `references/module-copy-rules.md` | 建档三栏、`evidence.md` 四来源/四级状态（C-03）、换品类测试与澄清归位（C-04）、合规同强度转译 |
 | `references/commercial-aesthetic-rules.md` | 反冷 PPT 三法则、同款对照变量、弹性高度裁切、文字渲染三选一（C-05）、C-01 候选核验项 |
 | `references/aesthetic-readback.md` | 独立挑剔买家盲审清单、零剧透派发模板、一票否决卡、首图缩略图自检、锁定卖点保真、最高清原图复核 |

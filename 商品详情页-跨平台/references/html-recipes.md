@@ -406,8 +406,9 @@
 </html>
 ```
 
-## 样板 8：背标原件 + 高清完整重排表 + 品牌深色收口条
+## 样板 8：背标实拍 + 核心营养成分表 + 品牌深色收口条
 
+> **披露边界**：尾屏核心聚焦**营养成分表**（含基准与单份直算参考值），同屏保留实拍背标原图供查验；**不**在版面另建文字卡重复抄录配料表长文、致敏原、企业厂址、电话、许可证或标准号等细则（若平台/法规有特殊强制展示要求，按具体平台规范补充）。
 > **资产绑定提示**：`needs_back` 场景下，`back_label` 角色绑定原始背标证据图（如 `back.png`）；如需在展示区使用抠图或裁切版本，请使用独立 `{{file:...}}`（如 `cut-back.png`）。
 
 ```html
@@ -419,17 +420,15 @@
 /* DESIGN_SYSTEM */
 .canvas { padding: 64px 56px; background: var(--base); }
 .sec-title { font-size: 56px; line-height: 1.2; font-weight: 700; margin: 12px 0 24px; color: var(--primary); }
-.label-grid { display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 24px; align-items: start; margin-bottom: 32px; }
-.label-orig { background: #fff; border-radius: 16px; padding: 16px; border: 1px solid rgba(0,0,0,0.08); }
+.label-grid { display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 24px; align-items: stretch; margin-bottom: 24px; }
+.label-orig { background: #fff; border-radius: 16px; padding: 16px; border: 1px solid rgba(0,0,0,0.08); display: flex; flex-direction: column; justify-content: center; }
 .label-orig img { display: block; width: 100%; height: auto; border-radius: 8px; }
 .label-cap { font-size: 15px; margin: 10px 0 0; text-align: center; opacity: 0.72; }
 .label-table-card { background: #fff; border-radius: 16px; padding: 24px; border: 1px solid rgba(0,0,0,0.08); }
 .tbl-head { font-size: 23px; font-weight: 700; color: var(--primary); margin: 0 0 12px; }
-.nut-table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
+.nut-table { width: 100%; border-collapse: collapse; margin-bottom: 0; }
 .nut-table th, .nut-table td { padding: 10px 12px; border-bottom: 1px solid rgba(0,0,0,0.08); font-size: 18px; text-align: left; }
 .nut-table th { background: rgba(0,0,0,0.04); font-weight: 700; color: var(--primary); }
-.meta-list { margin: 0; font-size: 18px; line-height: 1.65; color: #3d2c28; }
-.meta-list strong { color: var(--primary); }
 .closing-row { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 24px; align-items: center; }
 .closing-title { font-size: 40px; line-height: 1.25; font-weight: 700; margin: 0 0 10px; color: #fff8ee; }
 .closing-sub { font-size: 20px; line-height: 1.5; margin: 0; color: rgba(255,248,238,0.88); }
@@ -439,15 +438,15 @@
 </head>
 <body>
   <section class="canvas" id="s08">
-    <div class="eyebrow-bar" data-role="subtitle">合规信息核对</div>
-    <h2 class="sec-title serif" data-role="title">背标原件与高清信息重排</h2>
+    <div class="eyebrow-bar" data-role="subtitle">营养成分</div>
+    <h2 class="sec-title serif" data-role="title">营养成分一览</h2>
     <div class="label-grid">
       <div class="label-orig">
-        <img src="{{asset:back_label}}" alt="产品背标实拍原件" />
-        <p class="label-cap" data-role="footnote">实拍背标原件（未做文字重绘）</p>
+        <img src="{{asset:back_label}}" alt="产品背标实拍原图" />
+        <p class="label-cap" data-role="footnote">实拍背标，配料与产品细则以实物为准</p>
       </div>
       <div class="label-table-card">
-        <p class="tbl-head" data-role="subtitle">营养成分表 / 核心参数（基准：/100g）</p>
+        <p class="tbl-head" data-role="subtitle">营养成分表（基准：每 100g）</p>
         <table class="nut-table">
           <thead>
             <tr><th data-role="body">项目</th><th data-role="body">每 100g</th><th data-role="body">NRV%</th></tr>
@@ -458,13 +457,6 @@
             <tr><td data-role="body">项目 B</td><td class="num" data-role="body">按背标原值</td><td class="num" data-role="body">按背标原值</td></tr>
           </tbody>
         </table>
-        <div class="meta-list" data-role="body">
-          <p style="margin:0 0 6px;"><strong>配料表：</strong>按实拍背标逐字完整抄录</p>
-          <p style="margin:0 0 6px;"><strong>产品标准号：</strong>执行标准占位符</p>
-          <p style="margin:0 0 6px;"><strong>净含量 / 规格：</strong>规格占位符</p>
-          <p style="margin:0 0 6px;"><strong>保质期与贮存：</strong>按实拍背标抄录</p>
-          <p style="margin:0;"><strong>厂址与服务电话：</strong>生产企业名称、厂址占位符、电话占位符</p>
-        </div>
       </div>
     </div>
     <div class="closing-bar closing-row">

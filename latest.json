@@ -1,12 +1,12 @@
 {
   "skill_id": "商品详情页-跨平台",
-  "version": "1.13.0",
+  "version": "1.13.1",
   "channel": "stable",
   "source_mode": "zipball",
   "source_ref": "main",
   "required_files": [
     "SKILL.md",
-    "流程图-v1.13.0.md",
+    "流程图-v1.13.1.md",
     "skill-manifest.json",
     "安装与升级.md",
     "错题库.md",

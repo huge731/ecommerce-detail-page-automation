@@ -1,5 +1,9 @@
 # 更新记录
 
+## v1.13.1
+
+- **尾屏聚焦核心营养成分（去文字墙）**：收紧 `references/aesthetic-readback.md`、`references/html-recipes.md` 样板 8 与 `references/food-nutrition-playbook.md`：尾屏核心聚焦**营养成分表**与**实拍背标原图**，不再另建大段文字卡重复抄录配料表长文、致敏原、企业厂址、电话、许可证或标准号等细则（若平台/法规有特殊强制展示要求，按具体平台规范补充）；归档 `流程图-v1.13.0.md` 至 `archive/v1.13.0/` 并新增 `流程图-v1.13.1.md`。
+
 ## v1.13.0
 
 - **端到端流水线与冷启动加固**：新增 `scripts/detail_pipeline.py`、`scripts/render_detail_page.py`、`scripts/build_review_pack.py`、`scripts/review_policy.py`、`scripts/design_system.py`、`scripts/runtime_probe.py`、`references/business-plan.schema.json`、`references/html-recipes.md` 与 `references/pipeline-templates.md`（必需文件清单由 26 项升级为 35 项），打通 `init -> preflight -> plan-gate -> product-form -> render -> validate -> review-record -> business-gate -> finalize` 完整闭环，消除冷启动断点与脑补依赖。

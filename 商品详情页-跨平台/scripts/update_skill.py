@@ -47,7 +47,7 @@ def write_status(status: str, **fields: Any) -> int:
 
 
 def request_bytes(url: str, token: str | None = None, accept: str = "application/json") -> bytes:
-    headers = {"Accept": accept, "User-Agent": "detail-page-skill-updater/1.13.0"}
+    headers = {"Accept": accept, "User-Agent": "detail-page-skill-updater/1.13.1"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
     request = urllib.request.Request(url, headers=headers)
